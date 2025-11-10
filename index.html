@@ -1,0 +1,503 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Eye, Edit, Trash2, Home, Save, X } from 'lucide-react';
+
+export default function InventoryManagement() {
+  const [page, setPage] = useState('home');
+  const [inventory, setInventory] = useState([]);
+  const [formData, setFormData] = useState({
+    nama: '',
+    jumlah: '',
+    kondisi: 'Baik',
+    ruang: ''
+  });
+  const [editIndex, setEditIndex] = useState(null);
+  const [selectedItems, setSelectedItems] = useState([]);
+
+  // Load data from storage on mount
+  useEffect(() => {
+    loadInventory();
+  }, []);
+
+  const loadInventory = async () => {
+    try {
+      const result = await window.storage.get('inventory-data');
+      if (result && result.value) {
+        setInventory(JSON.parse(result.value));
+      }
+    } catch (error) {
+      console.log('No existing data or error loading:', error);
+    }
+  };
+
+  const saveToStorage = async (data) => {
+    try {
+      await window.storage.set('inventory-data', JSON.stringify(data));
+    } catch (error) {
+      console.error('Error saving data:', error);
+    }
+  };
+
+  const handleAddInventory = async () => {
+    if (!formData.nama || !formData.jumlah || !formData.ruang) {
+      alert('Mohon isi semua kolom!');
+      return;
+    }
+
+    const newInventory = [...inventory, { ...formData, id: Date.now() }];
+    setInventory(newInventory);
+    await saveToStorage(newInventory);
+    
+    setFormData({ nama: '', jumlah: '', kondisi: 'Baik', ruang: '' });
+    setPage('home');
+  };
+
+  const handleEditInventory = async () => {
+    if (editIndex === null) return;
+
+    const updatedInventory = [...inventory];
+    updatedInventory[editIndex] = { ...formData, id: inventory[editIndex].id };
+    setInventory(updatedInventory);
+    await saveToStorage(updatedInventory);
+    
+    setEditIndex(null);
+    setFormData({ nama: '', jumlah: '', kondisi: 'Baik', ruang: '' });
+    setPage('home');
+  };
+
+  const handleDeleteSelected = async () => {
+    const updatedInventory = inventory.filter((_, index) => !selectedItems.includes(index));
+    setInventory(updatedInventory);
+    await saveToStorage(updatedInventory);
+    
+    setSelectedItems([]);
+    setPage('home');
+  };
+
+  const handleSelectItem = (index) => {
+    if (selectedItems.includes(index)) {
+      setSelectedItems(selectedItems.filter(i => i !== index));
+    } else {
+      setSelectedItems([...selectedItems, index]);
+    }
+  };
+
+  const startEdit = (index) => {
+    setEditIndex(index);
+    setFormData(inventory[index]);
+  };
+
+  const renderHomePage = () => (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <h1 className="text-4xl font-bold text-center text-indigo-600 mb-8">
+            Sistem Manajemen Inventaris
+          </h1>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <button
+              onClick={() => setPage('add')}
+              className="flex items-center justify-center gap-3 bg-green-500 hover:bg-green-600 text-white p-6 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+            >
+              <Plus size={28} />
+              <span className="text-xl font-semibold">Tambah Inventaris</span>
+            </button>
+
+            <button
+              onClick={() => setPage('view')}
+              className="flex items-center justify-center gap-3 bg-blue-500 hover:bg-blue-600 text-white p-6 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+            >
+              <Eye size={28} />
+              <span className="text-xl font-semibold">Lihat Inventaris</span>
+            </button>
+
+            <button
+              onClick={() => setPage('edit')}
+              className="flex items-center justify-center gap-3 bg-amber-500 hover:bg-amber-600 text-white p-6 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+            >
+              <Edit size={28} />
+              <span className="text-xl font-semibold">Edit Inventaris</span>
+            </button>
+
+            <button
+              onClick={() => setPage('delete')}
+              className="flex items-center justify-center gap-3 bg-red-500 hover:bg-red-600 text-white p-6 rounded-xl transition-all transform hover:scale-105 shadow-lg"
+            >
+              <Trash2 size={28} />
+              <span className="text-xl font-semibold">Hapus Inventaris</span>
+            </button>
+          </div>
+
+          <button
+            onClick={() => {
+              if (window.confirm('Apakah Anda yakin ingin keluar?')) {
+                window.close();
+              }
+            }}
+            className="w-full mt-6 bg-gray-500 hover:bg-gray-600 text-white p-4 rounded-xl transition-all shadow-lg"
+          >
+            <span className="text-xl font-semibold">Keluar</span>
+          </button>
+
+          <div className="mt-6 text-center text-gray-600">
+            <p className="text-lg">Total Inventaris: <span className="font-bold text-indigo-600">{inventory.length}</span></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderAddPage = () => (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 to-emerald-100 p-8">
+      <div className="max-w-2xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <h2 className="text-3xl font-bold text-green-600 mb-6">Tambah Inventaris Baru</h2>
+          
+          <div className="space-y-4">
+            <div>
+              <label className="block text-gray-700 font-semibold mb-2">Nama Barang</label>
+              <input
+                type="text"
+                value={formData.nama}
+                onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-green-500 focus:outline-none"
+                placeholder="Masukkan nama barang"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-700 font-semibold mb-2">Jumlah</label>
+              <input
+                type="number"
+                value={formData.jumlah}
+                onChange={(e) => setFormData({ ...formData, jumlah: e.target.value })}
+                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-green-500 focus:outline-none"
+                placeholder="Masukkan jumlah"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-700 font-semibold mb-2">Kondisi</label>
+              <select
+                value={formData.kondisi}
+                onChange={(e) => setFormData({ ...formData, kondisi: e.target.value })}
+                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-green-500 focus:outline-none"
+              >
+                <option>Baik</option>
+                <option>Rusak Ringan</option>
+                <option>Rusak Berat</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-700 font-semibold mb-2">Ruang</label>
+              <input
+                type="text"
+                value={formData.ruang}
+                onChange={(e) => setFormData({ ...formData, ruang: e.target.value })}
+                className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-green-500 focus:outline-none"
+                placeholder="Masukkan ruang penyimpanan"
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-4 mt-6">
+            <button
+              onClick={handleAddInventory}
+              className="flex-1 flex items-center justify-center gap-2 bg-green-500 hover:bg-green-600 text-white p-4 rounded-lg transition-all shadow-lg"
+            >
+              <Save size={20} />
+              Simpan Data
+            </button>
+            <button
+              onClick={() => {
+                setFormData({ nama: '', jumlah: '', kondisi: 'Baik', ruang: '' });
+                setPage('home');
+              }}
+              className="flex-1 flex items-center justify-center gap-2 bg-gray-500 hover:bg-gray-600 text-white p-4 rounded-lg transition-all shadow-lg"
+            >
+              <Home size={20} />
+              Kembali
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderViewPage = () => (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-100 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <h2 className="text-3xl font-bold text-blue-600 mb-6">Lihat Inventaris</h2>
+          
+          {inventory.length === 0 ? (
+            <p className="text-gray-500 text-center py-8">Belum ada data inventaris</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="bg-blue-100">
+                    <th className="p-3 text-left font-semibold">No</th>
+                    <th className="p-3 text-left font-semibold">Nama Barang</th>
+                    <th className="p-3 text-left font-semibold">Jumlah</th>
+                    <th className="p-3 text-left font-semibold">Kondisi</th>
+                    <th className="p-3 text-left font-semibold">Ruang</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inventory.map((item, index) => (
+                    <tr key={item.id} className="border-b hover:bg-gray-50">
+                      <td className="p-3">{index + 1}</td>
+                      <td className="p-3">{item.nama}</td>
+                      <td className="p-3">{item.jumlah}</td>
+                      <td className="p-3">{item.kondisi}</td>
+                      <td className="p-3">{item.ruang}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          <button
+            onClick={() => setPage('home')}
+            className="mt-6 flex items-center justify-center gap-2 bg-gray-500 hover:bg-gray-600 text-white p-4 rounded-lg transition-all shadow-lg w-full"
+          >
+            <Home size={20} />
+            Kembali ke Beranda
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderEditPage = () => (
+    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-orange-100 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <h2 className="text-3xl font-bold text-amber-600 mb-6">Edit Inventaris</h2>
+          
+          {inventory.length === 0 ? (
+            <p className="text-gray-500 text-center py-8">Belum ada data inventaris</p>
+          ) : (
+            <>
+              {editIndex === null ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead>
+                      <tr className="bg-amber-100">
+                        <th className="p-3 text-left font-semibold">No</th>
+                        <th className="p-3 text-left font-semibold">Nama Barang</th>
+                        <th className="p-3 text-left font-semibold">Jumlah</th>
+                        <th className="p-3 text-left font-semibold">Kondisi</th>
+                        <th className="p-3 text-left font-semibold">Ruang</th>
+                        <th className="p-3 text-left font-semibold">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {inventory.map((item, index) => (
+                        <tr key={item.id} className="border-b hover:bg-gray-50">
+                          <td className="p-3">{index + 1}</td>
+                          <td className="p-3">{item.nama}</td>
+                          <td className="p-3">{item.jumlah}</td>
+                          <td className="p-3">{item.kondisi}</td>
+                          <td className="p-3">{item.ruang}</td>
+                          <td className="p-3">
+                            <button
+                              onClick={() => startEdit(index)}
+                              className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-2 rounded-lg transition-all"
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-2">Nama Barang</label>
+                    <input
+                      type="text"
+                      value={formData.nama}
+                      onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+                      className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-2">Jumlah</label>
+                    <input
+                      type="number"
+                      value={formData.jumlah}
+                      onChange={(e) => setFormData({ ...formData, jumlah: e.target.value })}
+                      className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-2">Kondisi</label>
+                    <select
+                      value={formData.kondisi}
+                      onChange={(e) => setFormData({ ...formData, kondisi: e.target.value })}
+                      className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-amber-500 focus:outline-none"
+                    >
+                      <option>Baik</option>
+                      <option>Rusak Ringan</option>
+                      <option>Rusak Berat</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-gray-700 font-semibold mb-2">Ruang</label>
+                    <input
+                      type="text"
+                      value={formData.ruang}
+                      onChange={(e) => setFormData({ ...formData, ruang: e.target.value })}
+                      className="w-full p-3 border-2 border-gray-300 rounded-lg focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex gap-4">
+                    <button
+                      onClick={handleEditInventory}
+                      className="flex-1 flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-600 text-white p-4 rounded-lg transition-all shadow-lg"
+                    >
+                      <Save size={20} />
+                      Simpan Perubahan
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEditIndex(null);
+                        setFormData({ nama: '', jumlah: '', kondisi: 'Baik', ruang: '' });
+                      }}
+                      className="flex-1 flex items-center justify-center gap-2 bg-gray-500 hover:bg-gray-600 text-white p-4 rounded-lg transition-all shadow-lg"
+                    >
+                      <X size={20} />
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {editIndex === null && (
+            <button
+              onClick={() => setPage('home')}
+              className="mt-6 flex items-center justify-center gap-2 bg-gray-500 hover:bg-gray-600 text-white p-4 rounded-lg transition-all shadow-lg w-full"
+            >
+              <Home size={20} />
+              Kembali ke Beranda
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderDeletePage = () => (
+    <div className="min-h-screen bg-gradient-to-br from-red-50 to-rose-100 p-8">
+      <div className="max-w-6xl mx-auto">
+        <div className="bg-white rounded-2xl shadow-xl p-8">
+          <h2 className="text-3xl font-bold text-red-600 mb-6">Hapus Inventaris</h2>
+          
+          {inventory.length === 0 ? (
+            <p className="text-gray-500 text-center py-8">Belum ada data inventaris</p>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-red-100">
+                      <th className="p-3 text-left font-semibold">
+                        <input
+                          type="checkbox"
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedItems(inventory.map((_, i) => i));
+                            } else {
+                              setSelectedItems([]);
+                            }
+                          }}
+                          checked={selectedItems.length === inventory.length}
+                          className="w-5 h-5"
+                        />
+                      </th>
+                      <th className="p-3 text-left font-semibold">No</th>
+                      <th className="p-3 text-left font-semibold">Nama Barang</th>
+                      <th className="p-3 text-left font-semibold">Jumlah</th>
+                      <th className="p-3 text-left font-semibold">Kondisi</th>
+                      <th className="p-3 text-left font-semibold">Ruang</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {inventory.map((item, index) => (
+                      <tr key={item.id} className="border-b hover:bg-gray-50">
+                        <td className="p-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedItems.includes(index)}
+                            onChange={() => handleSelectItem(index)}
+                            className="w-5 h-5"
+                          />
+                        </td>
+                        <td className="p-3">{index + 1}</td>
+                        <td className="p-3">{item.nama}</td>
+                        <td className="p-3">{item.jumlah}</td>
+                        <td className="p-3">{item.kondisi}</td>
+                        <td className="p-3">{item.ruang}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {selectedItems.length > 0 && (
+                <div className="mt-4 p-4 bg-red-50 rounded-lg">
+                  <p className="text-red-600 font-semibold">
+                    {selectedItems.length} item dipilih untuk dihapus
+                  </p>
+                </div>
+              )}
+
+              <div className="flex gap-4 mt-6">
+                <button
+                  onClick={handleDeleteSelected}
+                  disabled={selectedItems.length === 0}
+                  className="flex-1 flex items-center justify-center gap-2 bg-red-500 hover:bg-red-600 text-white p-4 rounded-lg transition-all shadow-lg disabled:bg-gray-300 disabled:cursor-not-allowed"
+                >
+                  <Trash2 size={20} />
+                  Hapus Data Terpilih
+                </button>
+                <button
+                  onClick={() => {
+                    setSelectedItems([]);
+                    setPage('home');
+                  }}
+                  className="flex-1 flex items-center justify-center gap-2 bg-gray-500 hover:bg-gray-600 text-white p-4 rounded-lg transition-all shadow-lg"
+                >
+                  <Home size={20} />
+                  Kembali ke Beranda
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {page === 'home' && renderHomePage()}
+      {page === 'add' && renderAddPage()}
+      {page === 'view' && renderViewPage()}
+      {page === 'edit' && renderEditPage()}
+      {page === 'delete' && renderDeletePage()}
+    </>
+  );
+}
